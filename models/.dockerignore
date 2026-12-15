@@ -1,0 +1,26 @@
+# Virtual environment lokal
+env/
+venv/
+.venv/
+
+# Folder eksperimen / notebook pembuatan model
+code_buat_model/
+*.ipynb
+
+# Cache Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Git & konfigurasi editor
+.git/
+.gitignore
+.vscode/
+.idea/
+
+# Gambar sampel / file tes lokal agar tidak ikut masuk image
+*.jpg
+*.jpeg
+*.png
+*.bmp
+*.webp
