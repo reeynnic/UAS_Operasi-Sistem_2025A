@@ -1,0 +1,19 @@
+# Virtual environment lokal
+env/
+venv/
+.venv/
+
+# Database lokal & script pengujian
+data/
+scripts/
+
+# Cache Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Git & konfigurasi editor
+.git/
+.gitignore
+.vscode/
+.idea/
