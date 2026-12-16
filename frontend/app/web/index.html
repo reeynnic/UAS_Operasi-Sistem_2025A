@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OryzAI — Sistem Screening Kualitas &amp; Komposisi Varietas Beras</title>
+  <meta
+    name="description"
+    content="Aplikasi screening cepat berbasis Computer Vision dan MobileNetV2 untuk mendeteksi jumlah butir, komposisi varietas, dan indikasi beras oplosan."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">Oz</span>
+        <div>
+          <h1 class="brand-title">OryzAI</h1>
+          <p class="brand-subtitle">Screening Cepat Komposisi &amp; Mutu Varietas Beras</p>
+        </div>
+      </div>
+
+      <div class="cluster-status" id="cluster-status" title="Status koneksi microservices">
+        <span class="status-dot" id="cluster-dot"></span>
+        <span id="cluster-text">Memeriksa service...</span>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabbar" aria-label="Navigasi fitur utama">
+    <div class="container tabbar-inner">
+      <button type="button" class="tab-btn active" id="tab-btn-analyze" data-tab="analyze">
+        Pemeriksaan Sampel
+      </button>
+      <button type="button" class="tab-btn" id="tab-btn-history" data-tab="history">
+        Riwayat &amp; Tren Sidak
+      </button>
+    </div>
+  </nav>
+
+  <main class="container main-content">
+    <!-- TAB 1: PEMERIKSAAN SAMPEL -->
+    <section id="panel-analyze" class="tab-panel active">
+      <div class="analyze-grid">
+        <!-- Form Upload & Klaim Kemasan -->
+        <form id="analyze-form" class="surface form-panel">
+          <h2 class="section-title">Unggah Foto Sampel Beras</h2>
+          <p class="helper-note">
+            Panduan foto: sebar butir beras tipis (tidak menumpuk) di atas permukaan datar yang warnanya kontras dengan beras.
+          </p>
+
+          <label for="photo-input" class="dropzone" id="dropzone">
+            <input
+              type="file"
+              id="photo-input"
+              name="file"
+              accept="image/jpeg,image/png,image/bmp,image/webp"
+              capture="environment"
+              required
+            />
+            <div id="dropzone-placeholder" class="dropzone-placeholder">
+              <strong>Pilih Foto atau Ambil dari Kamera</strong>
+              <span>Format JPG, PNG, BMP, atau WEBP</span>
+            </div>
+            <img id="photo-preview" class="photo-preview hidden" alt="Pratinjau foto sampel beras" />
+          </label>
+
+          <div class="field-group">
+            <label for="claimed-label">Klaim Varietas pada Label Kemasan (Opsional)</label>
+            <select id="claimed-label" name="claimed_label">
+              <option value="">— Tanpa klaim label (cek komposisi saja) —</option>
+            </select>
+          </div>
+
+          <div class="field-row">
+            <div class="field-group">
+              <label for="location-name">Lokasi Sidak / Nama Pedagang</label>
+              <input
+                type="text"
+                id="location-name"
+                name="location_name"
+                placeholder="Contoh: Pasar Wonokromo - Toko A"
+              />
+            </div>
+            <div class="field-group">
+              <label for="brand-name">Merek Kemasan</label>
+              <input
+                type="text"
+                id="brand-name"
+                name="brand_name"
+                placeholder="Contoh: Beras Makmur 5kg"
+              />
+            </div>
+          </div>
+
+          <label class="checkbox-row" for="save-history">
+            <input type="checkbox" id="save-history" name="save_history" checked />
+            <span>Simpan hasil pemeriksaan ke riwayat pemantauan</span>
+          </label>
+
+          <button type="submit" class="btn-primary" id="submit-analyze">
+            Analisis Sampel Beras
+          </button>
+          <p id="form-error" class="error-banner hidden" role="alert"></p>
+        </form>
+
+        <!-- Area Hasil Analisis -->
+        <div class="surface result-panel" id="result-panel">
+          <div id="result-empty" class="empty-state">
+            <h3>Belum Ada Sampel Dianalisis</h3>
+            <p>
+              Unggah foto taburan beras di sebelah kiri untuk menghitung jumlah butir secara otomatis (OpenCV) dan mengidentifikasi komposisi varietasnya (MobileNetV2).
+            </p>
+          </div>
+
+          <div id="result-content" class="hidden">
+            <div class="verdict-banner" id="verdict-banner">
+              <div class="verdict-top">
+                <span class="status-badge" id="verdict-badge">STATUS</span>
+                <span class="meta-time" id="verdict-meta"></span>
+              </div>
+              <p class="verdict-summary" id="verdict-summary"></p>
+              <div class="metrics-strip">
+                <div>
+                  <span class="metric-label">Jumlah Butir</span>
+                  <strong class="metric-value" id="metric-grains">0</strong>
+                </div>
+                <div>
+                  <span class="metric-label">Varietas Dominan</span>
+                  <strong class="metric-value" id="metric-dominant">-</strong>
+                </div>
+                <div>
+                  <span class="metric-label">Rata-rata Keyakinan AI</span>
+                  <strong class="metric-value" id="metric-confidence">0%</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="result-block">
+              <h3 class="subsection-title">Persentase Komposisi Varietas</h3>
+              <div id="composition-list" class="composition-list"></div>
+            </div>
+
+            <div class="result-block">
+              <h3 class="subsection-title">Visualisasi Deteksi Butir (OpenCV)</h3>
+              <div class="annotated-wrap">
+                <img id="annotated-image" alt="Hasil deteksi kontur dan penomoran butir beras" />
+              </div>
+            </div>
+
+            <div class="result-block">
+              <h3 class="subsection-title">Rincian Klasifikasi per Butir</h3>
+              <div id="grains-grid" class="grains-grid"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: RIWAYAT & TREN SIDAK -->
+    <section id="panel-history" class="tab-panel hidden">
+      <div class="surface history-surface">
+        <div class="history-header">
+          <div>
+            <h2 class="section-title">Riwayat Pemeriksaan &amp; Pemantauan Tren</h2>
+            <p class="helper-note">Filter berdasarkan nama pasar/toko untuk memantau konsistensi mutu dari waktu ke waktu.</p>
+          </div>
+          <div class="filter-bar">
+            <input
+              type="text"
+              id="filter-location"
+              placeholder="Cari nama pasar / toko..."
+              aria-label="Filter lokasi sidak"
+            />
+            <select id="filter-status" aria-label="Filter status screening">
+              <option value="">Semua Status</option>
+              <option value="SESUAI">Sesuai Label</option>
+              <option value="INDIKASI_CAMPURAN_RINGAN">Indikasi Campuran Ringan</option>
+              <option value="INDIKASI_OPLOSAN">Indikasi Oplosan</option>
+              <option value="TANPA_KLAIM_LABEL">Tanpa Klaim Label</option>
+            </select>
+            <button type="button" class="btn-secondary" id="btn-filter-history">Terapkan</button>
+          </div>
+        </div>
+
+        <div class="history-stats">
+          <div class="stat-item">
+            <span>Total Pemeriksaan</span>
+            <strong id="hist-total">0</strong>
+          </div>
+          <div class="stat-item">
+            <span>Rata-rata Kesesuaian Label</span>
+            <strong id="hist-avg-match">-</strong>
+          </div>
+          <div class="stat-item">
+            <span>Temuan Indikasi Oplosan</span>
+            <strong id="hist-oplosan">0</strong>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>ID &amp; Waktu</th>
+                <th>Lokasi / Merek</th>
+                <th>Klaim Label</th>
+                <th>Butir</th>
+                <th>Status Screening</th>
+                <th>Ringkasan Komposisi</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody">
+              <tr>
+                <td colspan="6" class="table-empty">Memuat data riwayat...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
