@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: oryzai-config
+data:
+  SEGMENTATION_URL: "http://segmentation-service:8000"
+  CLASSIFICATION_URL: "http://classification-service:8000"
+  AGGREGATION_URL: "http://aggregation-service:8000"
+  MAX_CONCURRENT_PREDICTIONS: "8"
+  DB_PATH: "/code/data/aggregation.db"

@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aggregation-service
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app: aggregation-service
+  template:
+    metadata:
+      labels:
+        app: aggregation-service
+    spec:
+      initContainers:
+        - name: fix-sqlite-perms
+          image: oryzai-aggregation:latest
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            runAsUser: 0
+          command: ["sh", "-c", "chown -R appuser:appuser /code/data"]
+          volumeMounts:
+            - name: sqlite-data
+              mountPath: /code/data
+      containers:
+        - name: aggregation-service
+          image: oryzai-aggregation:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: oryzai-config
+          resources:
+            requests: { cpu: "100m", memory: "128Mi" }
+            limits:   { cpu: "250m", memory: "256Mi" }
+          volumeMounts:
+            - name: sqlite-data
+              mountPath: /code/data
+          readinessProbe:
+            httpGet: { path: /health, port: 8000 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: { path: /health, port: 8000 }
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            timeoutSeconds: 5
+      volumes:
+        - name: sqlite-data
+          persistentVolumeClaim:
+            claimName: aggregation-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: aggregation-service
+spec:
+  type: ClusterIP
+  selector:
+    app: aggregation-service
+  ports:
+    - port: 8000
+      targetPort: 8000

@@ -1,0 +1,55 @@
+services:
+  segmentation-service:
+    image: oryzai-segmentation:latest
+    build: ./segmentation-service
+    container_name: oryzai-segmentation
+    restart: unless-stopped
+    networks:
+      - oryzai-net
+
+  classification-service:
+    image: oryzai-classification:latest
+    build: ./classification-service
+    container_name: oryzai-classification
+    restart: unless-stopped
+    networks:
+      - oryzai-net
+
+  aggregation-service:
+    image: oryzai-aggregation:latest
+    build: ./aggregation-service
+    container_name: oryzai-aggregation
+    environment:
+      - DB_PATH=/code/data/aggregation.db
+    volumes:
+      - aggregation-data:/code/data
+    restart: unless-stopped
+    networks:
+      - oryzai-net
+
+  frontend:
+    image: oryzai-frontend:latest
+    build: ./frontend
+    container_name: oryzai-frontend
+    ports:
+      - "8000:8000"
+    environment:
+      - SEGMENTATION_URL=http://segmentation-service:8000
+      - CLASSIFICATION_URL=http://classification-service:8000
+      - AGGREGATION_URL=http://aggregation-service:8000
+      - MAX_CONCURRENT_PREDICTIONS=8
+    depends_on:
+      - segmentation-service
+      - classification-service
+      - aggregation-service
+    restart: unless-stopped
+    networks:
+      - oryzai-net
+
+networks:
+  oryzai-net:
+    driver: bridge
+
+volumes:
+  aggregation-data:
+    
