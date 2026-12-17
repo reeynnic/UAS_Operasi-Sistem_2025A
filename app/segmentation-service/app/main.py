@@ -5,6 +5,8 @@ from fastapi import FastAPI
 from app.api.routes import router
 from app.services.segmenter import RiceSegmenter
 
+from app.metrics import setup_metrics
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -21,5 +23,7 @@ app = FastAPI(
   version="1.0.0",
   lifespan=lifespan,
 )
+
+setup_metrics(app, "segmentation-service")
 
 app.include_router(router)

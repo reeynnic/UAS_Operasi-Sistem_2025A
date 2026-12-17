@@ -8,6 +8,8 @@ from app.api.routes import router
 from app.config import HTTP_TIMEOUT_SECONDS, STATIC_DIR
 from app.services.orchestrator import OryzAIOrchestrator
 
+from app.metrics import setup_metrics
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -24,6 +26,8 @@ app = FastAPI(
   version="1.0.0",
   lifespan=lifespan,
 )
+
+setup_metrics(app, "frontend")
 
 STATIC_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")

@@ -7,6 +7,8 @@ from app.config import DB_PATH
 from app.services.aggregator import RiceAggregator
 from app.services.repository import ReportRepository
 
+from app.metrics import setup_metrics
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -25,5 +27,7 @@ app = FastAPI(
   version="1.0.0",
   lifespan=lifespan,
 )
+
+setup_metrics(app, "aggregation-service")
 
 app.include_router(router)

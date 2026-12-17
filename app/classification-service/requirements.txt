@@ -4,3 +4,4 @@ python-multipart==0.0.20
 numpy>=1.26.0,<3.0.0
 pillow==11.1.0
 ai-edge-litert
+prometheus-client==0.21.1

@@ -10,6 +10,7 @@ from app.services.cropper import (
   encode_png_bytes,
 )
 from app.services.segmenter import RiceSegmenter
+from app.metrics import GRAINS_PER_PHOTO
 
 router = APIRouter()
 
@@ -98,6 +99,8 @@ async def segment_rice_sample(
       )
     )
 
+  GRAINS_PER_PHOTO.observe(len(grain_items))
+  
   return SegmentationResponse(
     filename=file.filename or "uploaded_sample.png",
     image_width=img_w,
