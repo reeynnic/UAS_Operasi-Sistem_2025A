@@ -1,0 +1,47 @@
+# Skenario 3 Load Test: Batas Sumber Daya Longgar (2 CPU / 4 GiB RAM)
+# Hipotesis: CPU throttling hilang (0,0%), namun kenaikan throughput dalam 1 replika
+#            mulai melandai (diminishing returns) akibat thread lock interpreter TFLite,
+#            sehingga scaling horizontal (HPA multi-replica) lebih efektif daripada >1 core/pod.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: classification-service
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app: classification-service
+  template:
+    metadata:
+      labels:
+        app: classification-service
+        scenario: s3-2cpu-4gi
+    spec:
+      containers:
+        - name: classification-service
+          image: oryzai-classification:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - secretRef:
+                name: oryzai-secret
+          resources:
+            requests:
+              cpu: "1000m"
+              memory: "2Gi"
+            limits:
+              cpu: "2000m"
+              memory: "4Gi"
+          readinessProbe:
+            httpGet: { path: /health, port: 8000 }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: { path: /health, port: 8000 }
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            timeoutSeconds: 5

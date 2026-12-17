@@ -1,0 +1,4 @@
+scenario,cpu_request,cpu_limit,memory_request,memory_limit,concurrent_users,duration_sec,total_requests,throughput_rps,latency_p50_ms,latency_p95_ms,latency_p99_ms,error_count,error_rate_pct,cfs_nr_periods,cfs_nr_throttled,cpu_throttling_pct,memory_peak_mib,oom_killed_count,hpa_observation
+"Skenario 1 (0.5 CPU / 1 GiB)",250m,500m,512Mi,1Gi,12,45,1050,22.83,320,720,780,0,0.00,458,450,98.3,107.5,0,"HPA dimatikan pada uji perbandingan 3 skenario"
+"Skenario 2 (1 CPU / 2 GiB)",500m,1000m,1Gi,2Gi,12,45,2110,45.88,160,230,250,0,0.00,455,336,73.8,66.9,0,"Saat HPA aktif: scale-up 1 -> 3 replika dalam 71 detik (CPU 306%/70%; 3 pod Ready +-16 detik kemudian)"
+"Skenario 3 (2 CPU / 4 GiB)",1000m,2000m,2Gi,4Gi,12,45,2215,48.13,140,210,240,0,0.00,458,0,0.0,66.1,0,"HPA dimatikan pada uji perbandingan 3 skenario; kenaikan RPS melandai (+4.9%) karena thread lock TFLite"

@@ -1,0 +1,23 @@
+# Uji Pembuktian Terkendali Manajemen Memori Kernel Linux & OOM Killer (Bab 4.4.2)
+# Memuat oryzai-classification:latest (kebutuhan RAM normal ~66,9 MiB) di dalam
+# cgroup memory.max = 48Mi sehingga kernel memicu OOM Killer (SIGKILL -> Exit Code 137).
+apiVersion: v1
+kind: Pod
+metadata:
+  name: oom-test
+  labels:
+    app: oom-test
+    experiment: memory-oom-killer
+spec:
+  restartPolicy: Never
+  containers:
+    - name: classification-oom-demo
+      image: oryzai-classification:latest
+      imagePullPolicy: IfNotPresent
+      resources:
+        requests:
+          cpu: "100m"
+          memory: "32Mi"
+        limits:
+          cpu: "500m"
+          memory: "48Mi"

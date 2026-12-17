@@ -1,0 +1,46 @@
+# Skenario 2 Load Test: Batas Sumber Daya Menengah / Optimal (1 CPU / 2 GiB RAM)
+# Hipotesis: Kuota CFS 100 ms penuh per periode 100 ms (1 core penuh) memangkas
+#            CPU throttling dan menurunkan latensi p95 sebesar ~68% serta menggandakan RPS.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: classification-service
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app: classification-service
+  template:
+    metadata:
+      labels:
+        app: classification-service
+        scenario: s2-1cpu-2gi
+    spec:
+      containers:
+        - name: classification-service
+          image: oryzai-classification:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - secretRef:
+                name: oryzai-secret
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "1Gi"
+            limits:
+              cpu: "1000m"
+              memory: "2Gi"
+          readinessProbe:
+            httpGet: { path: /health, port: 8000 }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: { path: /health, port: 8000 }
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            timeoutSeconds: 5

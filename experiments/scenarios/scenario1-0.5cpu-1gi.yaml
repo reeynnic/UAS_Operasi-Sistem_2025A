@@ -1,0 +1,46 @@
+# Skenario 1 Load Test: Batas Sumber Daya Ketat (0,5 CPU / 1 GiB RAM)
+# Hipotesis: Kuota CFS 50 ms per periode 100 ms cepat habis saat inferensi paralel
+#            sehingga memicu CPU Throttling tinggi (~98,3%) dan lonjakan latensi p95/p99.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: classification-service
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app: classification-service
+  template:
+    metadata:
+      labels:
+        app: classification-service
+        scenario: s1-0.5cpu-1gi
+    spec:
+      containers:
+        - name: classification-service
+          image: oryzai-classification:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - secretRef:
+                name: oryzai-secret
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "500m"
+              memory: "1Gi"
+          readinessProbe:
+            httpGet: { path: /health, port: 8000 }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: { path: /health, port: 8000 }
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            timeoutSeconds: 5
