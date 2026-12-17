@@ -1,0 +1,22 @@
+# Scrape keempat microservice OryzAI saat dijalankan di cluster Minikube
+# (melalui NodePort 30080 & kubectl port-forward di host laptop/WSL2)
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: "oryzai-k8s-services"
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["host.docker.internal:30080"]
+        labels:
+          service: "frontend"
+      - targets: ["host.docker.internal:8001"]
+        labels:
+          service: "segmentation-service"
+      - targets: ["host.docker.internal:8002"]
+        labels:
+          service: "classification-service"
+      - targets: ["host.docker.internal:8003"]
+        labels:
+          service: "aggregation-service"

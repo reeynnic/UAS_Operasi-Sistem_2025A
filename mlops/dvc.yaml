@@ -1,0 +1,16 @@
+# Konfigurasi Pipeline Data & Model Versioning (DVC) - Proyek OryzAI
+# Dataset sumber: An Image Dataset of Rice Varieties V3 (Mendeley Data, DOI: 10.17632/3mn9843tz2.3)
+# Total: 4.730 citra asli (20 kelas varietas) -> Stratified Split 70% Latih (3.311) / 15% Val (709) / 15% Uji (710)
+
+stages:
+  verify_artifacts:
+    cmd: >-
+      python3 -c "import json, pathlib;
+      m = pathlib.Path('app/classification-service/models/MobileNetV2.tflite');
+      c = json.loads(pathlib.Path('app/classification-service/models/class_names.json').read_text());
+      assert m.exists() and len(c) == 20;
+      print(f'Verified TFLite ({m.stat().st_size / (1024*1024):.2f} MB) & {len(c)} classes')"
+    deps:
+      - app/classification-service/models/MobileNetV2.tflite
+      - app/classification-service/models/class_names.json
+      - app/segmentation-service/samples/input/Beras1.png

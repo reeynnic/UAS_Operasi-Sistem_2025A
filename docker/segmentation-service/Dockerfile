@@ -1,26 +1,37 @@
-FROM python:3.12-slim
+# Stage 1: Builder (Instalasi dependensi Python & OpenCV headless)
+FROM python:3.12-slim AS builder
 
-# Cegah pembuatan file .pyc dan tampilkan log secara real-time
 ENV PYTHONDONTWRITEBYTECODE=1 \
-  PYTHONUNBUFFERED=1
+    PYTHONUNBUFFERED=1
+
+WORKDIR /build
+
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+COPY app/segmentation-service/requirements.txt .
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r requirements.txt
+
+# Stage 2: Runtime (Image akhir ramping, non-root user, tanpa secret)
+FROM python:3.12-slim AS runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH="/opt/venv/bin:$PATH"
 
 WORKDIR /code
 
-# Library sistem minimal agar opencv-python-headless berjalan aman di image python-slim
+# Library sistem minimal agar opencv-python-headless berjalan aman di python-slim
 RUN apt-get update && \
-  apt-get install -y --no-install-recommends libglib2.0-0 libgomp1 && \
-  rm -rf /var/lib/apt/lists/*
+    apt-get install -y --no-install-recommends libglib2.0-0 libgomp1 && \
+    rm -rf /var/lib/apt/lists/*
 
-# Salin dan instal dependensi lebih dulu agar memanfaatkan layer caching Docker
-COPY requirements.txt .
-RUN pip install --no-cache-dir --upgrade pip && \
-  pip install --no-cache-dir -r requirements.txt
+COPY --from=builder /opt/venv /opt/venv
 
-# Buat user non-root untuk keamanan saat dijalankan di container / Kubernetes
 RUN useradd --create-home --shell /bin/bash appuser
 
-# Salin source code FastAPI (tanpa folder models karena murni OpenCV)
-COPY --chown=appuser:appuser ./app ./app
+COPY --chown=appuser:appuser app/segmentation-service/app ./app
 
 USER appuser
 

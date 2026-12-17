@@ -1,7 +1,9 @@
 services:
   segmentation-service:
     image: oryzai-segmentation:latest
-    build: ./segmentation-service
+    build:
+      context: ..
+      dockerfile: docker/segmentation-service/Dockerfile
     container_name: oryzai-segmentation
     restart: unless-stopped
     networks:
@@ -9,7 +11,9 @@ services:
 
   classification-service:
     image: oryzai-classification:latest
-    build: ./classification-service
+    build:
+      context: ..
+      dockerfile: docker/classification-service/Dockerfile
     container_name: oryzai-classification
     restart: unless-stopped
     networks:
@@ -17,7 +21,9 @@ services:
 
   aggregation-service:
     image: oryzai-aggregation:latest
-    build: ./aggregation-service
+    build:
+      context: ..
+      dockerfile: docker/aggregation-service/Dockerfile
     container_name: oryzai-aggregation
     environment:
       - DB_PATH=/code/data/aggregation.db
@@ -29,7 +35,9 @@ services:
 
   frontend:
     image: oryzai-frontend:latest
-    build: ./frontend
+    build:
+      context: ..
+      dockerfile: docker/frontend/Dockerfile
     container_name: oryzai-frontend
     ports:
       - "8000:8000"
@@ -52,4 +60,3 @@ networks:
 
 volumes:
   aggregation-data:
-    

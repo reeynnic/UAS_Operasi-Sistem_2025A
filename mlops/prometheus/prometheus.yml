@@ -1,0 +1,52 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # 1. Probe aktif HTTP (/health) ke 4 microservice OryzAI (langsung menghasilkan
+  #    metrik latency, status up/down, jumlah pengecekan, dan tingkat error)
+  - job_name: "oryzai-health-probes"
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets: ["http://oryzai-frontend:8000/health"]
+        labels:
+          service: "frontend"
+      - targets: ["http://oryzai-segmentation:8000/health"]
+        labels:
+          service: "segmentation-service"
+      - targets: ["http://oryzai-classification:8000/health"]
+        labels:
+          service: "classification-service"
+      - targets: ["http://oryzai-aggregation:8000/health"]
+        labels:
+          service: "aggregation-service"
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115
+
+  # 2. Scrape endpoint aplikasi /metrics (aktif apabila middleware metrik dipasang)
+  - job_name: "oryzai-app-metrics"
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["oryzai-frontend:8000"]
+        labels:
+          service: "frontend"
+      - targets: ["oryzai-segmentation:8000"]
+        labels:
+          service: "segmentation-service"
+      - targets: ["oryzai-classification:8000"]
+        labels:
+          service: "classification-service"
+      - targets: ["oryzai-aggregation:8000"]
+        labels:
+          service: "aggregation-service"

@@ -1,22 +1,34 @@
-FROM python:3.12-slim
+# Stage 1: Builder (Instalasi dependensi Python & LiteRT / TFLite runtime)
+FROM python:3.12-slim AS builder
 
-# Cegah pembuatan file .pyc dan tampilkan log secara real-time
 ENV PYTHONDONTWRITEBYTECODE=1 \
-  PYTHONUNBUFFERED=1
+    PYTHONUNBUFFERED=1
+
+WORKDIR /build
+
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+COPY app/classification-service/requirements.txt .
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r requirements.txt
+
+# Stage 2: Runtime (Image akhir ramping, non-root user, tanpa secret)
+FROM python:3.12-slim AS runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH="/opt/venv/bin:$PATH"
 
 WORKDIR /code
 
-# Salin dan instal dependensi lebih dulu agar memanfaatkan layer caching Docker
-COPY requirements.txt .
-RUN pip install --no-cache-dir --upgrade pip && \
-  pip install --no-cache-dir -r requirements.txt
+COPY --from=builder /opt/venv /opt/venv
 
-# Buat user non-root untuk keamanan saat dijalankan di container / Kubernetes
 RUN useradd --create-home --shell /bin/bash appuser
 
-# Salin source code FastAPI dan model TFLite
-COPY --chown=appuser:appuser ./app ./app
-COPY --chown=appuser:appuser ./models ./models
+COPY --chown=appuser:appuser app/classification-service/app ./app
+COPY --chown=appuser:appuser app/classification-service/models/MobileNetV2.tflite ./models/MobileNetV2.tflite
+COPY --chown=appuser:appuser app/classification-service/models/class_names.json ./models/class_names.json
 
 USER appuser
 

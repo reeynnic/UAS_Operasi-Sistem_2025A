@@ -1,0 +1,74 @@
+services:
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.20.2
+    container_name: oryzai-mlflow
+    ports:
+      - "5000:5000"
+    volumes:
+      - ../mlops/mlflow_data:/mlflow
+    command: >
+      mlflow server
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --default-artifact-root /mlflow/artifacts
+      --host 0.0.0.0
+      --port 5000
+    restart: unless-stopped
+    networks:
+      - oryzai-net
+
+  blackbox-exporter:
+    image: prom/blackbox-exporter:v0.25.0
+    container_name: oryzai-blackbox
+    ports:
+      - "9115:9115"
+    volumes:
+      - ../mlops/prometheus/blackbox.yml:/etc/blackbox_exporter/config.yml:ro
+    command:
+      - "--config.file=/etc/blackbox_exporter/config.yml"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+    networks:
+      - oryzai-net
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: oryzai-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ../mlops/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - blackbox-exporter
+    restart: unless-stopped
+    networks:
+      - oryzai-net
+
+  grafana:
+    image: grafana/grafana:11.2.2
+    container_name: oryzai-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer
+      - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/var/lib/grafana/dashboards/dashboard-oryzai.json
+    volumes:
+      - ../mlops/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../mlops/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+    networks:
+      - oryzai-net
+
+networks:
+  oryzai-net:
+    driver: bridge
